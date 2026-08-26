@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 selected_trips.json
 .pytest_cache/
+blog_click_counter/clicks.db

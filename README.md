@@ -23,3 +23,8 @@ Open daarna <http://127.0.0.1:5000> in je browser.
 ```bash
 pytest
 ```
+
+## Blog click counter
+
+Deze repo bevat ook een los programma dat bijhoudt hoeveel clicks je eigen
+blogposts krijgen: zie [`blog_click_counter/README.md`](blog_click_counter/README.md).
