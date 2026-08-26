@@ -134,6 +134,60 @@ button:focus-visible {
   color: #b91c1c;
 }
 
+.secondary-button {
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--accent-dark);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 6px 10px;
+}
+
+.secondary-button:hover,
+.secondary-button:focus-visible {
+  background: #eef2f7;
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.gsc-info {
+  margin-bottom: 24px;
+}
+
+.gsc-status {
+  align-items: center;
+  border-radius: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: space-between;
+  padding: 16px 20px;
+}
+
+.gsc-status p {
+  margin: 0;
+}
+
+.gsc-status.gsc-on {
+  background: #ecfdf5;
+  border: 1px solid #86efac;
+}
+
+.gsc-status.gsc-off {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+}
+
+.gsc-status code {
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
 .empty {
   color: var(--muted);
 }

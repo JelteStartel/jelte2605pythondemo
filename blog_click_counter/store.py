@@ -22,6 +22,15 @@ CREATE TABLE IF NOT EXISTS posts (
 );
 """
 
+# Kolommen die later zijn toegevoegd (Google Search Console-integratie). Op een
+# bestaande database die deze kolommen nog niet heeft, worden ze via ALTER
+# TABLE toegevoegd zodat oudere clicks.db-bestanden blijven werken.
+_MIGRATIONS: dict[str, str] = {
+    "gsc_clicks": "ALTER TABLE posts ADD COLUMN gsc_clicks INTEGER NOT NULL DEFAULT 0",
+    "gsc_impressions": "ALTER TABLE posts ADD COLUMN gsc_impressions INTEGER NOT NULL DEFAULT 0",
+    "gsc_synced_at": "ALTER TABLE posts ADD COLUMN gsc_synced_at TEXT",
+}
+
 
 @dataclass(frozen=True)
 class Post:
@@ -31,13 +40,19 @@ class Post:
     clicks: int
     created_at: str
     last_clicked_at: str | None
+    gsc_clicks: int
+    gsc_impressions: int
+    gsc_synced_at: str | None
 
     @classmethod
     def from_row(cls, row: tuple) -> "Post":
         return cls(*row)
 
 
-_COLUMNS = "slug, title, url, clicks, created_at, last_clicked_at"
+_COLUMNS = (
+    "slug, title, url, clicks, created_at, last_clicked_at, "
+    "gsc_clicks, gsc_impressions, gsc_synced_at"
+)
 
 
 class ClickStore:
@@ -48,6 +63,10 @@ class ClickStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
             conn.execute(_SCHEMA)
+            existing_columns = {row[1] for row in conn.execute("PRAGMA table_info(posts)")}
+            for column, ddl in _MIGRATIONS.items():
+                if column not in existing_columns:
+                    conn.execute(ddl)
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -63,7 +82,10 @@ class ClickStore:
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
             conn.execute(
-                f"INSERT INTO posts ({_COLUMNS}) VALUES (?, ?, ?, 0, ?, NULL) "
+                "INSERT INTO posts "
+                "(slug, title, url, clicks, created_at, last_clicked_at, "
+                "gsc_clicks, gsc_impressions, gsc_synced_at) "
+                "VALUES (?, ?, ?, 0, ?, NULL, 0, 0, NULL) "
                 "ON CONFLICT(slug) DO UPDATE SET title = excluded.title, url = excluded.url",
                 (slug, title, url, now),
             )
@@ -81,6 +103,19 @@ class ClickStore:
             conn.execute(
                 "UPDATE posts SET clicks = clicks + 1, last_clicked_at = ? WHERE slug = ?",
                 (now, slug),
+            )
+        return self.get_post(slug)
+
+    def update_gsc_stats(
+        self, slug: str, clicks: int, impressions: int, synced_at: str | None = None
+    ) -> Post | None:
+        """Sla het laatst opgehaalde Google Search Console-resultaat op voor `slug`."""
+        synced_at = synced_at or datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE posts SET gsc_clicks = ?, gsc_impressions = ?, gsc_synced_at = ? "
+                "WHERE slug = ?",
+                (clicks, impressions, synced_at, slug),
             )
         return self.get_post(slug)
 

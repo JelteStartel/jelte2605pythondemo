@@ -47,8 +47,38 @@
         </form>
       </section>
 
+      <section class="gsc-info" aria-label="Google Search Console">
+        {% if gsc_enabled %}
+          <div class="gsc-status gsc-on">
+            <p>
+              <strong>Google Search Console gekoppeld.</strong>
+              Haal voor alle blogposts in &eacute;&eacute;n keer de nieuwste clicks
+              en impressies uit Google Zoeken op.
+            </p>
+            <form action="{{ url_for('sync_gsc_all') }}" method="post">
+              <button type="submit">Alles synchroniseren met Google</button>
+            </form>
+          </div>
+        {% else %}
+          <div class="gsc-status gsc-off">
+            <p>
+              <strong>Google Search Console is niet gekoppeld.</strong>
+              Je ziet daarom alleen clicks op je eigen tracking-links, nog
+              geen clicks vanuit Google Zoekresultaten. Zie
+              <code>blog_click_counter/README.md</code> voor de setup.
+            </p>
+          </div>
+        {% endif %}
+      </section>
+
       <section aria-label="Statistieken">
-        <h2>Statistieken {% if posts %}&mdash; {{ total_clicks }} clicks totaal{% endif %}</h2>
+        <h2>
+          Statistieken
+          {% if posts %}
+            &mdash; {{ total_clicks }} tracking-link clicks
+            {% if gsc_enabled %}&middot; {{ total_gsc_clicks }} Google-clicks{% endif %}
+          {% endif %}
+        </h2>
 
         {% if not posts %}
           <p class="empty">Nog geen blogposts toegevoegd. Voeg er hierboven een toe.</p>
@@ -60,8 +90,11 @@
                   <th>Titel</th>
                   <th>Tracking-link</th>
                   <th>Doel-URL</th>
-                  <th>Clicks</th>
+                  <th>Clicks (tracking-link)</th>
                   <th>Laatste click</th>
+                  <th>Clicks (Google)</th>
+                  <th>Impressies (Google)</th>
+                  <th>Laatst gesynchroniseerd</th>
                   <th></th>
                 </tr>
               </thead>
@@ -73,7 +106,15 @@
                     <td><a href="{{ post.url }}" target="_blank" rel="noopener">{{ post.url }}</a></td>
                     <td class="clicks">{{ post.clicks }}</td>
                     <td>{{ post.last_clicked_at or "nog niet" }}</td>
-                    <td>
+                    <td class="clicks">{{ post.gsc_clicks if gsc_enabled else "—" }}</td>
+                    <td>{{ post.gsc_impressions if gsc_enabled else "—" }}</td>
+                    <td>{{ post.gsc_synced_at or "nog niet" }}</td>
+                    <td class="row-actions">
+                      {% if gsc_enabled %}
+                        <form action="{{ url_for('sync_gsc_post', slug=post.slug) }}" method="post">
+                          <button type="submit" class="secondary-button">Sync</button>
+                        </form>
+                      {% endif %}
                       <form action="{{ url_for('delete_post', slug=post.slug) }}" method="post">
                         <button type="submit" class="link-button">Verwijderen</button>
                       </form>

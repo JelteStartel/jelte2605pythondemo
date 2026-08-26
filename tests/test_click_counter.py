@@ -3,13 +3,33 @@ import pytest
 pytest.importorskip("flask")
 
 from blog_click_counter.app import create_app
+from blog_click_counter.gsc import SearchConsoleClient, build_client_from_env
 from blog_click_counter.manage import main as manage_main
 from blog_click_counter.store import ClickStore
 
 
+class FakeSearchConsoleService:
+    """Stub voor de Google API-client, zodat tests geen echte Google-verbinding nodig hebben."""
+
+    def __init__(self, rows_by_url: dict):
+        self.rows_by_url = rows_by_url
+        self.queries = []
+
+    def searchanalytics(self):
+        return self
+
+    def query(self, siteUrl, body):
+        self.queries.append((siteUrl, body))
+        self._last_url = body["dimensionFilterGroups"][0]["filters"][0]["expression"]
+        return self
+
+    def execute(self):
+        return {"rows": self.rows_by_url.get(self._last_url, [])}
+
+
 @pytest.fixture
 def app(tmp_path):
-    flask_app = create_app(tmp_path / "clicks.db")
+    flask_app = create_app(tmp_path / "clicks.db", gsc_client=None)
     flask_app.config["TESTING"] = True
     return flask_app
 
@@ -106,6 +126,9 @@ def test_api_stats_returns_json(client):
             "clicks": 1,
             "created_at": data[0]["created_at"],
             "last_clicked_at": data[0]["last_clicked_at"],
+            "gsc_clicks": 0,
+            "gsc_impressions": 0,
+            "gsc_synced_at": None,
         }
     ]
     assert data[0]["last_clicked_at"] is not None
@@ -116,9 +139,16 @@ def test_store_add_get_remove_post(tmp_path):
 
     store.add_post("slug", "Title", "https://x.nl")
     assert store.get_post("slug").clicks == 0
+    assert store.get_post("slug").gsc_clicks == 0
 
     store.record_click("slug")
     assert store.get_post("slug").clicks == 1
+
+    store.update_gsc_stats("slug", clicks=42, impressions=500)
+    updated = store.get_post("slug")
+    assert updated.gsc_clicks == 42
+    assert updated.gsc_impressions == 500
+    assert updated.gsc_synced_at is not None
 
     assert store.remove_post("slug") is True
     assert store.get_post("slug") is None
@@ -137,3 +167,98 @@ def test_manage_cli_add_list_remove(tmp_path, capsys):
     manage_main(["--db", str(db_path), "remove", "post"])
     output = capsys.readouterr().out
     assert "Verwijderd." in output
+
+
+# --- Google Search Console-integratie ---
+
+
+def test_gsc_get_stats_for_url_returns_parsed_stats():
+    service = FakeSearchConsoleService(
+        {
+            "https://mijnblog.nl/post": [
+                {"clicks": 12, "impressions": 340, "ctr": 0.0353, "position": 4.2}
+            ]
+        }
+    )
+    gsc_client = SearchConsoleClient(service, site_url="https://mijnblog.nl/")
+
+    result = gsc_client.get_stats_for_url("https://mijnblog.nl/post")
+
+    assert result.clicks == 12
+    assert result.impressions == 340
+    assert result.ctr == pytest.approx(0.0353)
+    assert result.position == pytest.approx(4.2)
+
+    site_url, body = service.queries[0]
+    assert site_url == "https://mijnblog.nl/"
+    assert body["dimensions"] == ["page"]
+    assert body["dimensionFilterGroups"][0]["filters"][0]["expression"] == "https://mijnblog.nl/post"
+
+
+def test_gsc_get_stats_for_url_no_rows_returns_zero():
+    service = FakeSearchConsoleService({})
+    gsc_client = SearchConsoleClient(service, site_url="https://mijnblog.nl/")
+
+    result = gsc_client.get_stats_for_url("https://mijnblog.nl/onbekend")
+
+    assert result.clicks == 0
+    assert result.impressions == 0
+
+
+def test_build_client_from_env_returns_none_when_unconfigured():
+    assert build_client_from_env({}) is None
+    assert build_client_from_env({"GSC_SITE_URL": "https://x.nl/"}) is None
+    assert build_client_from_env({"GSC_CREDENTIALS_FILE": "/tmp/key.json"}) is None
+
+
+def test_stats_page_shows_gsc_disabled_notice(client):
+    page = client.get("/").get_data(as_text=True)
+    assert "Google Search Console is niet gekoppeld" in page
+
+
+def test_sync_gsc_disabled_flashes_message(client):
+    client.post("/posts", data={"title": "Post", "url": "https://mijnblog.nl/post", "slug": "post"})
+    response = client.post("/sync-gsc", follow_redirects=True)
+
+    assert "niet gekoppeld" in response.get_data(as_text=True)
+
+
+@pytest.fixture
+def gsc_app(tmp_path):
+    service = FakeSearchConsoleService(
+        {"https://mijnblog.nl/post": [{"clicks": 7, "impressions": 99, "ctr": 0.07, "position": 3.1}]}
+    )
+    gsc_client = SearchConsoleClient(service, site_url="https://mijnblog.nl/")
+    flask_app = create_app(tmp_path / "clicks.db", gsc_client=gsc_client)
+    flask_app.config["TESTING"] = True
+    return flask_app
+
+
+def test_sync_gsc_post_updates_store(gsc_app):
+    client = gsc_app.test_client()
+    client.post("/posts", data={"title": "Post", "url": "https://mijnblog.nl/post", "slug": "post"})
+
+    response = client.post("/posts/post/sync-gsc", follow_redirects=True)
+    page = response.get_data(as_text=True)
+
+    assert "Google-cijfers bijgewerkt" in page
+
+    post = gsc_app.extensions["click_store"].get_post("post")
+    assert post.gsc_clicks == 7
+    assert post.gsc_impressions == 99
+    assert post.gsc_synced_at is not None
+
+
+def test_sync_gsc_all_updates_every_post(gsc_app):
+    client = gsc_app.test_client()
+    client.post("/posts", data={"title": "Post", "url": "https://mijnblog.nl/post", "slug": "post"})
+    client.post("/posts", data={"title": "Ander", "url": "https://mijnblog.nl/onbekend", "slug": "ander"})
+
+    response = client.post("/sync-gsc", follow_redirects=True)
+    page = response.get_data(as_text=True)
+
+    assert "2 blogpost(s) bijgewerkt" in page
+
+    store = gsc_app.extensions["click_store"]
+    assert store.get_post("post").gsc_clicks == 7
+    assert store.get_post("ander").gsc_clicks == 0

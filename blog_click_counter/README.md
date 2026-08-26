@@ -56,6 +56,83 @@ naar de echte blogpost-URL, en de teller op de startpagina loopt op.
   tijdstip van de laatste click.
 - `/api/stats`: dezelfde gegevens als JSON, handig om elders te gebruiken.
 
+## Google Search Console koppelen (clicks vanuit Google Zoeken)
+
+De tracking-link hierboven telt alleen clicks op de link die je zelf deelt.
+Wil je ook weten hoe vaak mensen je blogpost aanklikken **in de Google
+zoekresultaten**, dan koppel je de app aan de Google Search Console API.
+Zonder deze koppeling blijft de rest van de app gewoon werken; je ziet dan
+alleen de kolommen met tracking-link clicks.
+
+### 1. Zorg dat je site geverifieerd is in Search Console
+
+Als dat nog niet zo is: ga naar <https://search.google.com/search-console>,
+voeg je site toe en verifieer eigenaarschap. (Zie ook de uitleg die je al
+eerder van deze assistent kreeg.)
+
+### 2. Maak een Google Cloud service account
+
+1. Ga naar de [Google Cloud Console](https://console.cloud.google.com/) en
+   kies (of maak) een project.
+2. Schakel de **Google Search Console API** in via "APIs & Services" >
+   "Library".
+3. Ga naar "APIs & Services" > "Credentials" > "Create credentials" >
+   "Service account". Geef het een naam en rond het aanmaken af.
+4. Open het zojuist aangemaakte service account, ga naar het tabblad
+   "Keys" > "Add key" > "Create new key" > **JSON**. Er wordt een
+   `.json`-sleutelbestand gedownload. Bewaar dit bestand **buiten de repo**
+   (of geef het een naam die al door `.gitignore` genegeerd wordt, bv.
+   `*-key.json`) — commit deze sleutel nooit naar git.
+
+### 3. Geef het service account toegang tot je Search Console-property
+
+1. Kopieer het e-mailadres van het service account (eindigt op
+   `...iam.gserviceaccount.com`).
+2. Ga in Search Console naar je property > Instellingen (tandwiel) >
+   "Gebruikers en machtigingen" > "Gebruiker toevoegen".
+3. Plak het e-mailadres, machtiging **"Restricted"** (lezen) volstaat.
+
+### 4. Zet de omgevingsvariabelen
+
+```bash
+export GSC_CREDENTIALS_FILE=/pad/naar/jouw-service-account-key.json
+export GSC_SITE_URL="https://mijnblog.nl/"
+```
+
+`GSC_SITE_URL` moet exact overeenkomen met hoe de property in Search Console
+heet: een URL-prefix property (met trailing slash, bv. `https://mijnblog.nl/`)
+of een domain property als `sc-domain:mijnblog.nl`.
+
+### 5. Installeer de Google-afhankelijkheden
+
+Deze staan al in `requirements.txt`:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 6. Start de app en synchroniseer
+
+```bash
+python -m blog_click_counter.app
+```
+
+Op de startpagina zie je nu een groene balk "Google Search Console
+gekoppeld" met een knop **"Alles synchroniseren met Google"**. Per
+blogpost kun je ook individueel op **"Sync"** klikken. Na het synchroniseren
+zie je per post het aantal Google-clicks, impressies en het tijdstip van de
+laatste synchronisatie.
+
+**Let op:**
+- Google Search Console-data komt met ongeveer 2-3 dagen vertraging binnen;
+  de app haalt daarom cijfers op tot en met 3 dagen geleden.
+- De URL die je bij het toevoegen van een blogpost invult, moet **exact**
+  overeenkomen met de URL zoals Google die geïndexeerd heeft (inclusief
+  `https://`, eventuele trailing slash, etc.), anders krijg je 0 clicks
+  terug ook al scoort de post wel in Google.
+- Zonder `GSC_CREDENTIALS_FILE`/`GSC_SITE_URL` blijft alles gewoon werken;
+  de sync-knoppen verschijnen dan simpelweg niet.
+
 ## Tests
 
 ```bash

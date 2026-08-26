@@ -4,6 +4,9 @@ Voeg je eigen blogposts toe via het formulier op de startpagina (titel + URL).
 Elke post krijgt een korte tracking-link (``/go/<slug>``). Deel die link in
 plaats van de directe URL naar je blogpost: elke klik wordt geteld voordat
 de bezoeker wordt doorgestuurd naar de echte URL.
+
+Optioneel kun je ook Google Search Console koppelen (zie README.md), zodat
+daarnaast ook het aantal clicks vanuit Google Zoekresultaten wordt getoond.
 """
 
 from __future__ import annotations
@@ -14,7 +17,12 @@ from pathlib import Path
 
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, url_for
 
+from blog_click_counter.gsc import SearchConsoleClient, build_client_from_env
 from blog_click_counter.store import ClickStore, DEFAULT_DB_PATH
+
+# Sentinel om "gsc_client niet meegegeven" (-> uit omgeving opbouwen) te
+# onderscheiden van "gsc_client=None" (-> Google-koppeling expliciet uit).
+_AUTO = object()
 
 
 def _slugify(text: str) -> str:
@@ -32,18 +40,36 @@ def _unique_slug(store: ClickStore, title: str) -> str:
     return slug
 
 
-def create_app(db_path: Path | str | None = None) -> Flask:
+def _default_gsc_client() -> SearchConsoleClient | None:
+    try:
+        return build_client_from_env()
+    except Exception as exc:  # noqa: BLE001 - verkeerde configuratie mag de app niet crashen
+        print(f"Kon geen verbinding maken met Google Search Console: {exc}")
+        return None
+
+
+def create_app(db_path: Path | str | None = None, gsc_client: object = _AUTO) -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = "dev-click-counter-secret"
     app.config["CLICK_DB_PATH"] = Path(db_path) if db_path else DEFAULT_DB_PATH
     store = ClickStore(app.config["CLICK_DB_PATH"])
     app.extensions["click_store"] = store
 
+    resolved_gsc_client = _default_gsc_client() if gsc_client is _AUTO else gsc_client
+    app.extensions["gsc_client"] = resolved_gsc_client
+
     @app.route("/")
     def stats():
         posts = store.list_posts()
         total_clicks = sum(post.clicks for post in posts)
-        return render_template("stats.html", posts=posts, total_clicks=total_clicks)
+        total_gsc_clicks = sum(post.gsc_clicks for post in posts)
+        return render_template(
+            "stats.html",
+            posts=posts,
+            total_clicks=total_clicks,
+            total_gsc_clicks=total_gsc_clicks,
+            gsc_enabled=resolved_gsc_client is not None,
+        )
 
     @app.route("/posts", methods=["POST"])
     def add_post():
@@ -89,6 +115,9 @@ def create_app(db_path: Path | str | None = None) -> Flask:
                     "clicks": post.clicks,
                     "created_at": post.created_at,
                     "last_clicked_at": post.last_clicked_at,
+                    "gsc_clicks": post.gsc_clicks,
+                    "gsc_impressions": post.gsc_impressions,
+                    "gsc_synced_at": post.gsc_synced_at,
                 }
                 for post in posts
             ]
@@ -100,6 +129,46 @@ def create_app(db_path: Path | str | None = None) -> Flask:
         if post is None:
             abort(404, description=f"Onbekende blogpost-slug: '{slug}'.")
         return redirect(post.url, code=302)
+
+    def _sync_one(slug: str) -> tuple[bool, str]:
+        """Haal Google-cijfers op voor één post. Geeft (gelukt, boodschap) terug."""
+        post = store.get_post(slug)
+        if post is None:
+            return False, f"Geen blogpost gevonden met slug '{slug}'."
+        try:
+            gsc_stats = resolved_gsc_client.get_stats_for_url(post.url)  # type: ignore[union-attr]
+        except Exception as exc:  # noqa: BLE001 - Google-API-fouten mogen de app niet laten crashen
+            return False, f"Ophalen van Google-cijfers voor '{post.title}' is mislukt: {exc}"
+        store.update_gsc_stats(slug, gsc_stats.clicks, gsc_stats.impressions)
+        return True, f"Google-cijfers bijgewerkt voor '{post.title}': {gsc_stats.clicks} clicks."
+
+    @app.route("/posts/<slug>/sync-gsc", methods=["POST"])
+    def sync_gsc_post(slug: str):
+        if resolved_gsc_client is None:
+            flash("Google Search Console is niet gekoppeld. Zie README.md voor de configuratie.")
+            return redirect(url_for("stats"))
+        _, message = _sync_one(slug)
+        flash(message)
+        return redirect(url_for("stats"))
+
+    @app.route("/sync-gsc", methods=["POST"])
+    def sync_gsc_all():
+        if resolved_gsc_client is None:
+            flash("Google Search Console is niet gekoppeld. Zie README.md voor de configuratie.")
+            return redirect(url_for("stats"))
+
+        succeeded = 0
+        failed = 0
+        for post in store.list_posts():
+            ok, _ = _sync_one(post.slug)
+            succeeded += ok
+            failed += not ok
+
+        summary = f"{succeeded} blogpost(s) bijgewerkt vanuit Google Search Console."
+        if failed:
+            summary += f" {failed} mislukt."
+        flash(summary)
+        return redirect(url_for("stats"))
 
     return app
 

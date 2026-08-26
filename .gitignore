@@ -4,3 +4,5 @@ __pycache__/
 selected_trips.json
 .pytest_cache/
 blog_click_counter/clicks.db
+*-key.json
+*service-account*.json

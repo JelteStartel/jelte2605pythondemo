@@ -1,2 +1,8 @@
 Flask==3.0.3
 pytest==8.2.2
+
+# Optioneel: alleen nodig voor de Google Search Console-koppeling in
+# blog_click_counter. Zonder deze packages werkt de rest van de app gewoon,
+# de Google-koppeling staat dan automatisch uit.
+google-api-python-client==2.199.0
+google-auth==2.57.0
