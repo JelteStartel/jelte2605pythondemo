@@ -1,0 +1,27 @@
+<article class="card card-open" id="{{ row_id(item.url) }}">
+  <a class="card-title" href="{{ item.url }}" target="_blank" rel="noopener">{{ display_for_url(item.url).title }}</a>
+  <p class="card-path">{{ display_for_url(item.url).path }}</p>
+  <div class="card-footer">
+    <span class="clicks">{{ item.clicks_12m }} clicks</span>
+    <div class="card-actions">
+      <button
+        class="btn btn-icon btn-approve"
+        title="Goedkeuren"
+        aria-label="Goedkeuren"
+        hx-post="/reviews/goedkeuren"
+        hx-vals='{"url": {{ item.url | tojson }}}'
+        hx-target="#{{ row_id(item.url) }}"
+        hx-swap="outerHTML"
+      >&check;</button>
+      <button
+        class="btn btn-icon btn-reject"
+        title="Afkeuren"
+        aria-label="Afkeuren"
+        hx-get="/reviews/afkeuren-form"
+        hx-vals='{"url": {{ item.url | tojson }}}'
+        hx-target="#{{ row_id(item.url) }}"
+        hx-swap="outerHTML"
+      >&cross;</button>
+    </div>
+  </div>
+</article>

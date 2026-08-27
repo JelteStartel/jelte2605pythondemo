@@ -1,0 +1,28 @@
+<article class="card card-open card-afkeuren-form" id="{{ row_id(item.url) }}">
+  <a class="card-title" href="{{ item.url }}" target="_blank" rel="noopener">{{ display_for_url(item.url).title }}</a>
+  <p class="card-path">{{ display_for_url(item.url).path }}</p>
+  <form
+    hx-post="/reviews/afkeuren"
+    hx-target="#{{ row_id(item.url) }}"
+    hx-swap="outerHTML"
+  >
+    <input type="hidden" name="url" value="{{ item.url }}">
+    <label for="opmerking-{{ row_id(item.url) }}">Reden van afkeuren (verplicht)</label>
+    <textarea id="opmerking-{{ row_id(item.url) }}" name="opmerking" rows="3" placeholder="Wat klopt er niet?">{{ opmerking or "" }}</textarea>
+    {% if error %}<p class="field-error">{{ error }}</p>{% endif %}
+    <div class="card-footer">
+      <span class="clicks">{{ item.clicks_12m }} clicks</span>
+      <div class="card-actions">
+        <button
+          type="button"
+          class="btn btn-cancel"
+          hx-get="/reviews/kaart"
+          hx-vals='{"url": {{ item.url | tojson }}}'
+          hx-target="#{{ row_id(item.url) }}"
+          hx-swap="outerHTML"
+        >Annuleren</button>
+        <button type="submit" class="btn btn-reject">Afkeuren</button>
+      </div>
+    </div>
+  </form>
+</article>

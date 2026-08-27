@@ -1,0 +1,12 @@
+{# Gebruikt door zowel "Opgelost" (afgekeurd -> open) als "terugdraaien"
+   (goedgekeurd -> open). De kaart zelf verdwijnt via de lege primaire
+   respons (hx-target op de eigen rij, hx-swap outerHTML); hier verversen
+   we alleen wat elders op de pagina moet meebewegen. #}
+{% include "partials/_counts_oob.html" %}
+<div id="te-controleren-list" hx-swap-oob="innerHTML">
+  {% include "partials/te_controleren_list.html" %}
+</div>
+<div id="te-controleren-pagination" hx-swap-oob="innerHTML">
+  {% include "partials/te_controleren_pagination.html" %}
+</div>
+<input type="hidden" id="te-controleren-page" name="te_controleren_page" hx-swap-oob="true" value="{{ page }}">

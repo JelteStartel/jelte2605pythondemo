@@ -1,5 +1,5 @@
 __pycache__/
 *.py[cod]
 .venv/
-selected_trips.json
 .pytest_cache/
+.env

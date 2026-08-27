@@ -1,0 +1,20 @@
+<article class="card card-afgekeurd" id="{{ row_id(item.url) }}">
+  <a class="card-title" href="{{ item.url }}" target="_blank" rel="noopener">{{ display_for_url(item.url).title }}</a>
+  <p class="card-path">{{ display_for_url(item.url).path }}</p>
+  <p class="card-opmerking">{{ item.opmerking }}</p>
+  <div class="card-meta">
+    <span class="reviewer">{{ item.reviewer }}</span>
+    <span class="beoordeeld-op">{% if item.beoordeeld_op %}{{ item.beoordeeld_op.strftime("%d-%m-%Y") }}{% endif %}</span>
+  </div>
+  <div class="card-footer">
+    <span class="clicks">{{ item.clicks_12m }} clicks</span>
+    <button
+      class="btn btn-resolve"
+      hx-post="/reviews/opgelost"
+      hx-vals='{"url": {{ item.url | tojson }}}'
+      hx-include="#te-controleren-page"
+      hx-target="#{{ row_id(item.url) }}"
+      hx-swap="outerHTML"
+    >Opgelost</button>
+  </div>
+</article>

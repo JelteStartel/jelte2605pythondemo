@@ -1,0 +1,19 @@
+{% if total_pages > 1 %}
+<nav class="pagination" aria-label="Paginering te controleren">
+  <button
+    class="btn btn-page"
+    {% if page <= 1 %}disabled{% endif %}
+    hx-get="/partials/te-controleren?page={{ page - 1 }}"
+    hx-target="#te-controleren-list"
+    hx-swap="innerHTML"
+  >&larr; Vorige</button>
+  <span class="pagination-info">Pagina {{ page }} van {{ total_pages }} ({{ total_count }} in totaal)</span>
+  <button
+    class="btn btn-page"
+    {% if page >= total_pages %}disabled{% endif %}
+    hx-get="/partials/te-controleren?page={{ page + 1 }}"
+    hx-target="#te-controleren-list"
+    hx-swap="innerHTML"
+  >Volgende &rarr;</button>
+</nav>
+{% endif %}

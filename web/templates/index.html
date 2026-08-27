@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Blog Fabriek</span>
+      <span class="brand-sub">reviewtool</span>
+    </div>
+    <div class="user-info">
+      <span class="user-name">{{ user.name }}</span>
+      <a class="logout-link" href="/logout">Uitloggen</a>
+    </div>
+  </div>
+</header>
+
+<main class="board">
+  <section class="column column-open" id="col-te-controleren">
+    <header class="column-header">
+      <h2>Te controleren</h2>
+      <span class="count" id="count-open">{{ counts.open }}</span>
+    </header>
+    <div class="column-body" id="te-controleren-list">
+      {% include "partials/te_controleren_list.html" %}
+    </div>
+    <footer class="column-pagination" id="te-controleren-pagination">
+      {% include "partials/te_controleren_pagination.html" %}
+    </footer>
+    <input type="hidden" id="te-controleren-page" name="te_controleren_page" value="{{ page }}">
+  </section>
+
+  <section class="column column-afgekeurd" id="col-actie-nodig">
+    <header class="column-header">
+      <h2>Actie nodig</h2>
+      <span class="count" id="count-afgekeurd">{{ counts.afgekeurd }}</span>
+    </header>
+    <div class="column-body column-scroll" id="actie-nodig-list">
+      {% for item in actie_nodig %}
+        {% include "partials/card_afgekeurd.html" %}
+      {% endfor %}
+      {% if not actie_nodig %}
+        <p class="empty-state">Niets afgekeurd.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="column column-goedgekeurd" id="col-goedgekeurd">
+    <header class="column-header">
+      <h2>Goedgekeurd</h2>
+      <span class="count" id="count-goedgekeurd">{{ counts.goedgekeurd }}</span>
+    </header>
+    <div class="column-body column-scroll" id="goedgekeurd-list">
+      {% for item in goedgekeurd %}
+        {% include "partials/card_goedgekeurd.html" %}
+      {% endfor %}
+      {% if not goedgekeurd %}
+        <p class="empty-state">Nog niets goedgekeurd.</p>
+      {% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}

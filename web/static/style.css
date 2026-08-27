@@ -1,0 +1,374 @@
+/*
+ * Startel-huisstijl: oranje accent + donkerblauw, ruime witruimte,
+ * afgeronde hoeken. De exacte hexwaarden staan hier als plausibele
+ * placeholder — vervang --oranje / --donkerblauw zodra Pieter de
+ * definitieve huisstijlkleuren aanlevert. Al het overige (afstanden,
+ * radius, typografie) is al op de definitieve waarden gezet.
+ */
+:root {
+  color-scheme: light;
+  --oranje: #f5821f;
+  --oranje-dark: #d96c10;
+  --donkerblauw: #0b2545;
+  --donkerblauw-licht: #1d3a63;
+  --bg: #f7f8fa;
+  --card: #ffffff;
+  --ink: #14213d;
+  --muted: #6b7690;
+  --line: #e2e6ee;
+  --groen-bg: #eaf7ee;
+  --groen-lijn: #a9dfb8;
+  --groen-tekst: #1e6b3a;
+  --rood-bg: #fdecec;
+  --rood-lijn: #f0b4b4;
+  --rood-tekst: #a12626;
+  --radius-lg: 20px;
+  --radius-md: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* --- topbar --- */
+
+.topbar {
+  background: var(--donkerblauw);
+  color: #fff;
+}
+
+.topbar-inner {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 auto;
+  max-width: 1600px;
+  padding: 18px 32px;
+}
+
+.brand {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.brand-mark {
+  background: var(--oranje);
+  border-radius: 8px;
+  display: inline-block;
+  height: 22px;
+  width: 22px;
+}
+
+.brand-name {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.brand-sub {
+  color: #b7c2d9;
+  font-weight: 500;
+}
+
+.user-info {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+}
+
+.user-name {
+  font-weight: 600;
+}
+
+.logout-link {
+  color: #dbe4f5;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.logout-link:hover,
+.logout-link:focus-visible {
+  color: var(--oranje);
+}
+
+/* --- board / kolommen --- */
+
+.board {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 auto;
+  max-width: 1600px;
+  padding: 32px;
+}
+
+@media (max-width: 1100px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+}
+
+.column {
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.column-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding: 0 4px;
+}
+
+.column-header h2 {
+  color: var(--donkerblauw);
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+.count {
+  background: var(--donkerblauw);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  min-width: 28px;
+  padding: 3px 10px;
+  text-align: center;
+}
+
+.column-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.column-scroll {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.empty-state {
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  padding: 20px;
+  text-align: center;
+}
+
+.column-pagination {
+  margin-top: 16px;
+}
+
+/* --- kaarten --- */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 30px rgba(11, 37, 69, 0.05);
+  padding: 20px;
+}
+
+.card-open {
+  border-color: var(--line);
+}
+
+.card-afgekeurd {
+  background: var(--rood-bg);
+  border-color: var(--rood-lijn);
+}
+
+.card-goedgekeurd {
+  background: var(--groen-bg);
+  border-color: var(--groen-lijn);
+}
+
+.card-title {
+  color: var(--donkerblauw);
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.card-title:hover,
+.card-title:focus-visible {
+  color: var(--oranje-dark);
+  text-decoration: underline;
+}
+
+.card-path {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin: 4px 0 14px;
+  overflow-wrap: anywhere;
+}
+
+.card-opmerking {
+  background: rgba(161, 38, 38, 0.06);
+  border-radius: var(--radius-md);
+  color: var(--rood-tekst);
+  font-size: 0.92rem;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+}
+
+.card-meta {
+  color: var(--muted);
+  display: flex;
+  font-size: 0.82rem;
+  gap: 10px;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.card-footer {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.clicks {
+  color: var(--donkerblauw);
+  font-weight: 800;
+}
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* --- knoppen --- */
+
+.btn {
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 9px 16px;
+}
+
+.btn-icon {
+  border-radius: 999px;
+  font-size: 1.05rem;
+  line-height: 1;
+  padding: 8px 12px;
+}
+
+.btn-approve {
+  background: var(--groen-tekst);
+  color: #fff;
+}
+
+.btn-approve:hover,
+.btn-approve:focus-visible {
+  background: #16532c;
+}
+
+.btn-reject {
+  background: var(--rood-tekst);
+  color: #fff;
+}
+
+.btn-reject:hover,
+.btn-reject:focus-visible {
+  background: #7f1c1c;
+}
+
+.btn-resolve,
+.btn-undo {
+  background: var(--donkerblauw);
+  color: #fff;
+}
+
+.btn-resolve:hover,
+.btn-resolve:focus-visible,
+.btn-undo:hover,
+.btn-undo:focus-visible {
+  background: var(--donkerblauw-licht);
+}
+
+.btn-cancel {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.btn-cancel:hover,
+.btn-cancel:focus-visible {
+  background: #d3d9e6;
+}
+
+.btn-page {
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--donkerblauw);
+}
+
+.btn-page:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-page:not(:disabled):hover,
+.btn-page:not(:disabled):focus-visible {
+  border-color: var(--oranje);
+  color: var(--oranje-dark);
+}
+
+/* --- afkeur-formulier --- */
+
+.card-afkeuren-form label {
+  color: var(--donkerblauw);
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.card-afkeuren-form textarea {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 0.92rem;
+  padding: 10px 12px;
+  resize: vertical;
+  width: 100%;
+}
+
+.field-error {
+  color: var(--rood-tekst);
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 8px 0 0;
+}
+
+/* --- paginering --- */
+
+.pagination {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.pagination-info {
+  color: var(--muted);
+  font-size: 0.82rem;
+}

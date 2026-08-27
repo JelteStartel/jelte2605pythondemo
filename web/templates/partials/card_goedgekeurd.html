@@ -1,0 +1,19 @@
+<article class="card card-goedgekeurd" id="{{ row_id(item.url) }}">
+  <a class="card-title" href="{{ item.url }}" target="_blank" rel="noopener">{{ display_for_url(item.url).title }}</a>
+  <p class="card-path">{{ display_for_url(item.url).path }}</p>
+  <div class="card-meta">
+    <span class="reviewer">{{ item.reviewer }}</span>
+    <span class="beoordeeld-op">{% if item.beoordeeld_op %}{{ item.beoordeeld_op.strftime("%d-%m-%Y") }}{% endif %}</span>
+  </div>
+  <div class="card-footer">
+    <span class="clicks">{{ item.clicks_12m }} clicks</span>
+    <button
+      class="btn btn-undo"
+      hx-post="/reviews/terugdraaien"
+      hx-vals='{"url": {{ item.url | tojson }}}'
+      hx-include="#te-controleren-page"
+      hx-target="#{{ row_id(item.url) }}"
+      hx-swap="outerHTML"
+    >Terugdraaien</button>
+  </div>
+</article>

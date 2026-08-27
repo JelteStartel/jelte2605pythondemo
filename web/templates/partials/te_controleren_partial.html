@@ -1,0 +1,5 @@
+{% include "partials/te_controleren_list.html" %}
+<div id="te-controleren-pagination" hx-swap-oob="innerHTML">
+  {% include "partials/te_controleren_pagination.html" %}
+</div>
+<input type="hidden" id="te-controleren-page" name="te_controleren_page" hx-swap-oob="true" value="{{ page }}">

@@ -1,0 +1,6 @@
+{% for item in items %}
+  {% include "partials/card_open.html" %}
+{% endfor %}
+{% if not items %}
+  <p class="empty-state">Niks te controleren.</p>
+{% endif %}
